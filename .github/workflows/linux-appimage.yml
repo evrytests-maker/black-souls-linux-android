@@ -68,7 +68,7 @@ jobs:
           . ./versions.env
           git -C source-cache/mkxp-z archive \
             --prefix="mkxp-z-$MKXP_Z_COMMIT/" \
-            -o "dist/mkxp-z-source-$MKXP_Z_COMMIT.tar.gz" "$MKXP_Z_COMMIT"
+            -o "$PWD/dist/mkxp-z-source-$MKXP_Z_COMMIT.tar.gz" "$MKXP_Z_COMMIT"
           {
             echo "Port commit: ${GITHUB_SHA}"
             echo "Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"

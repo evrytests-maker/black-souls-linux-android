@@ -38,8 +38,14 @@ RUN git clone --depth 1 https://github.com/rbenv/ruby-build /tmp/ruby-build \
     && RUBY_BUILD_CACHE_PATH=/tmp/ruby-cache /tmp/ruby-build/bin/ruby-build ${HOST_RUBY} /opt/ruby \
     && rm -rf /tmp/ruby-build /tmp/ruby-cache
 
-# Android command line tools (sdkmanager)
-RUN wget -q https://dl.google.com/android/repository/commandlinetools-linux-${CMDLINE_TOOLS}_latest.zip -O /tmp/clt.zip \
+# Android command line tools (sdkmanager), with resumable downloads.
+RUN for attempt in 1 2 3 4 5 6; do \
+      curl -fL -C - --connect-timeout 20 --speed-time 60 --speed-limit 1024 \
+        https://dl.google.com/android/repository/commandlinetools-linux-${CMDLINE_TOOLS}_latest.zip \
+        -o /tmp/clt.zip && break; \
+      sleep 5; \
+    done \
+    && unzip -tq /tmp/clt.zip > /dev/null \
     && unzip -q /tmp/clt.zip -d /opt \
     && rm /tmp/clt.zip
 
