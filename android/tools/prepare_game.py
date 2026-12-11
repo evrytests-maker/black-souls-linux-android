@@ -15,6 +15,9 @@ import shutil
 
 def link_or_copy(source: Path, destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
+    # Never copy over an existing hardlink: that would overwrite the original.
+    if destination.exists():
+        destination.unlink()
     try:
         os.link(source, destination)
     except OSError:
