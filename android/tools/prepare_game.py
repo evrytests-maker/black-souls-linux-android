@@ -68,6 +68,9 @@ def main() -> None:
         if generated.exists():
             shutil.rmtree(generated)
     bundle.mkdir(parents=True, exist_ok=True)
+    # Markers describe the previous bundle and must never become its inputs.
+    for marker in (bundle / "version", bundle / "size"):
+        marker.unlink(missing_ok=True)
 
     for name in ("Data", "Graphics", "Audio", "Movies"):
         if (game / name).is_dir():
