@@ -36,7 +36,9 @@ echo "== Sources"
 IFS=',' read -ra LIST <<< "$ABIS"
 for abi in "${LIST[@]}"; do
   echo "== Native libraries for $abi"
-  (cd app/jni && make ABI="$abi")
+  # CMake/Autoconf state is inside the shared source directories. Without a
+  # clean reconfigure, later ABIs reuse and install the first ABI's libraries.
+  (cd app/jni && make clean && make ABI="$abi")
 done
 
 echo "== APK"
