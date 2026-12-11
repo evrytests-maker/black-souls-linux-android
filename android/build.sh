@@ -8,6 +8,7 @@ JDK=$(python3 -c "import json;print(json.load(open('deps.json'))['android']['jdk
 CLT=$(python3 -c "import json;print(json.load(open('deps.json'))['tools']['androidCmdlineTools'])" 2>/dev/null || echo 13114758)
 docker build --platform linux/amd64 --build-arg JDK_VERSION="$JDK" --build-arg CMDLINE_TOOLS="$CLT" -t mkxpz-android-builder tools/docker
 docker run --rm --platform linux/amd64 \
+  --ulimit nofile=65536:65536 \
   -v "$PWD":/src \
   -v mkxpz-android-sdk:/opt/android-sdk \
   -v mkxpz-gradle:/opt/gradle-home \
