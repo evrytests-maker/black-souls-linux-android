@@ -24,6 +24,9 @@ PLATFORM=$("$SDKMANAGER" --sdk_root="$ANDROID_HOME" --list 2>/dev/null | grep -o
 echo "== Installing NDK ${ANDROID_NDK_VERSION}, build-tools ${ANDROID_BUILD_TOOLS}, ${PLATFORM:-platform via Gradle}"
 "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "ndk;${ANDROID_NDK_VERSION}" "build-tools;${ANDROID_BUILD_TOOLS}" "platform-tools" ${PLATFORM:+"$PLATFORM"} > /dev/null
 export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}"
+export LANG="${LANG:-C.UTF-8}"
+export LC_ALL="${LC_ALL:-C.UTF-8}"
+export GRADLE_OPTS="${GRADLE_OPTS:+$GRADLE_OPTS }-Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8"
 export PATH="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$ARCH/bin:$PATH"
 printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
 

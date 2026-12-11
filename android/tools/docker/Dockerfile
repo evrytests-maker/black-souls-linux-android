@@ -9,6 +9,8 @@ ARG HOST_RUBY=3.1.6
 ARG CMDLINE_TOOLS=13114758
 
 ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
     ANDROID_HOME=/opt/android-sdk \
     ANDROID_SDK_ROOT=/opt/android-sdk \
     GRADLE_USER_HOME=/opt/gradle-home \

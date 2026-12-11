@@ -77,7 +77,8 @@ number=''
 case "${1:-menu}" in
     install)
         source_path="${2:-}"
-        if [ -z "$source_path" ]; then
+        if [ -z "$source_path" ] && [ ! -f "$APPDIR/Black Souls I/Game.ini" ] \
+            && [ ! -f "$APPDIR/Black Souls II + 3 DLC/Game.ini" ]; then
             source_path="$(pick_source)" || exit 1
         fi
         exec "$APPDIR/usr/share/black-souls/install.sh" "$source_path"
