@@ -1,0 +1,106 @@
+name: Linux AppImage
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build from pinned mkxp-z source
+    runs-on: ubuntu-latest
+    container: debian:trixie
+
+    steps:
+      - name: Check out the port
+        uses: actions/checkout@v4
+
+      - name: Install the native build toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            bison ccache cmake diffutils git make meson ruby gcc g++ ninja-build \
+            curl ca-certificates desktop-file-utils appstream file python3 gh
+
+      - name: Check out the exact mkxp-z commit
+        run: |
+          set -eux
+          . ./versions.env
+          git clone --filter=blob:none "$MKXP_Z_REPOSITORY" source-cache/mkxp-z
+          git -C source-cache/mkxp-z checkout "$MKXP_Z_COMMIT"
+          test "$(git -C source-cache/mkxp-z rev-parse HEAD)" = "$MKXP_Z_COMMIT"
+
+      - name: Build mkxp-z from source
+        run: |
+          meson setup --prefix "$PWD/build/artifact" \
+            --buildtype release -Dstrip=true -Db_lto=true \
+            build/mkxp-build source-cache/mkxp-z
+          ninja -C build/mkxp-build -v
+          meson install -C build/mkxp-build --no-rebuild --tags mkxp-z
+
+      - name: Check engine dependencies
+        run: |
+          file build/artifact/mkxp-z.x86_64
+          ! ldd build/artifact/mkxp-z.x86_64 | grep 'not found'
+
+      - name: Package the public installer AppImage (no game assets)
+        env:
+          INCLUDE_GAME: '0'
+          MKXP_Z_BINARY: ${{ github.workspace }}/build/artifact/mkxp-z.x86_64
+          MKXP_Z_STDLIB: ${{ github.workspace }}/build/artifact/stdlib
+          MKXP_Z_SCRIPTS: ${{ github.workspace }}/build/artifact/scripts
+        run: bash linux/build-appimage.sh
+
+      - name: Verify the AppImage and repository
+        run: |
+          bash tools/check.sh
+          APPIMAGE_EXTRACT_AND_RUN=1 ./dist/Black-Souls-Community-*-x86_64.AppImage version
+          APPIMAGE_EXTRACT_AND_RUN=1 ./dist/Black-Souls-Community-*-x86_64.AppImage doctor
+
+      - name: Create source and provenance manifests
+        run: |
+          set -eu
+          . ./versions.env
+          git -C source-cache/mkxp-z archive \
+            --prefix="mkxp-z-$MKXP_Z_COMMIT/" \
+            -o "dist/mkxp-z-source-$MKXP_Z_COMMIT.tar.gz" "$MKXP_Z_COMMIT"
+          {
+            echo "Port commit: ${GITHUB_SHA}"
+            echo "Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "mkxp-z commit: $MKXP_Z_COMMIT"
+            echo "mkxp-z source: $MKXP_Z_REPOSITORY"
+            echo "appimagetool asset: $APPIMAGETOOL_URL"
+            echo "appimagetool SHA-256: $APPIMAGETOOL_SHA256"
+            echo "AppImage runtime asset: $APPIMAGE_RUNTIME_URL"
+            echo "AppImage runtime SHA-256: $APPIMAGE_RUNTIME_SHA256"
+            echo 'Game/RTP assets included: no (users provide their own copy)'
+          } > dist/SOURCE_MANIFEST.txt
+          cat dist/BUILD_INFO >> dist/SOURCE_MANIFEST.txt
+          {
+            echo 'Public CI installer built from the pinned mkxp-z source.'
+            echo ''
+            echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo 'No BLACK SOULS or RPG Maker RTP assets are included.'
+            echo 'Use the AppImage install command and select your legally obtained game folder.'
+            echo 'Verify the SHA-256 values in SHA256SUMS before installation.'
+          } > dist/RELEASE_NOTES.md
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: black-souls-linux-appimage
+          path: |
+            dist/*.AppImage
+            dist/*.sha256
+            dist/*.build.info
+            dist/SHA256SUMS
+            dist/BUILD_INFO
+            dist/SOURCE_MANIFEST.txt
+            dist/RELEASE_NOTES.md
+            dist/mkxp-z-source-*.tar.gz
+          retention-days: 7

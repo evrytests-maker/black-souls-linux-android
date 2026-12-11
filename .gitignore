@@ -1,0 +1,19 @@
+source-cache/
+# Build outputs and local tools
+build/
+dist/
+.cache/
+__pycache__/
+*.pyc
+
+# User-supplied proprietary game and RTP data
+payload/*
+!payload/README.md
+
+# Android local build inputs and signing secrets
+android/app/src/main/assets/bundle/
+android/local.properties
+*.jks
+*.keystore
+!android/app/mkxpz-debug.jks
+.signing.env
